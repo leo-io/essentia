@@ -19,6 +19,8 @@
 
 #include "freesoundextractor.h"
 #include "extractor_freesound/FreesoundSimSpaceDescriptorsData.h"
+#include <algorithm>
+#include <cmath>
 
 using namespace std;
 
@@ -677,11 +679,20 @@ void FreesoundExtractor::postProcessResultsPool(Pool& results) {
   }
 
   // Add post-processed note-related descriptors
-  if (results.contains<Real>("lowlevel.pitch.median")) {
-    // Convert pitch from Hz to MIDI
+  // Skipped when no pitch was detected (median of 0 Hz, as log2(0) would give -inf and an invalid
+  // note index) or when the pitch confidence is too low for the note to be meaningful (silence and
+  // noise get a spurious median pitch of ~85 Hz with a confidence of ~0.1).
+  const Real minNoteConfidence = 0.5;
+  if (results.contains<Real>("lowlevel.pitch.median") &&
+      results.contains<Real>("lowlevel.pitch_instantaneous_confidence.median") &&
+      std::isfinite(results.value<Real>("lowlevel.pitch.median")) &&
+      results.value<Real>("lowlevel.pitch.median") > 0 &&
+      results.value<Real>("lowlevel.pitch_instantaneous_confidence.median") >= minNoteConfidence) {
+    // Convert pitch from Hz to MIDI (nearest note), clamped to the valid MIDI range
     Real pitchHz = results.value<Real>("lowlevel.pitch.median");
     results.set("fs.note_frequency", pitchHz);
-    int pitchMidi = 69 + 12 * log2(pitchHz / 440.0);
+    int pitchMidi = (int) round(69 + 12 * log2(pitchHz / 440.0));
+    pitchMidi = std::min(std::max(pitchMidi, 0), 127);
     results.set("fs.note_midi", pitchMidi);
     int note_number = pitchMidi % 12;
     int octave = pitchMidi / 12;

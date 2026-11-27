@@ -33,6 +33,13 @@ class TestFreesoundExtractor(TestCase):
             inputFilename = join(testdata.audio_dir, 'recorded', test_filename)
             pool_found, _ = FreesoundExtractor()(inputFilename)
 
+            # Ignore file tags: which ones are read (e.g., 'encoding' from RIFF INFO chunks)
+            # depends on the TagLib version Essentia is built with
+            for pool in (pool_found, pool_expected):
+                for name in pool.descriptorNames():
+                    if name.startswith('metadata.tags.') and name != 'metadata.tags.file_name':
+                        pool.remove(name)
+
             # Assert the two pools are nearly the same
             self.assertAlmostEqualPool(pool_found, pool_expected, precision=1e-4)
 
@@ -43,8 +50,12 @@ class TestFreesoundExtractor(TestCase):
         self.assertRaises(RuntimeError, lambda: FreesoundExtractor()(inputFilename))
 
     def testSilence(self):
+        # Silent files are analyzed (no exception), but no note is reported for them
         inputFilename = join(testdata.audio_dir, 'generated', 'silence', 'silence.flac')
-        self.assertRaises(RuntimeError, lambda: FreesoundExtractor()(inputFilename))
+        pool, _ = FreesoundExtractor()(inputFilename)
+        self.assertEqual(pool['lowlevel.silence_rate_90dB.mean'], 1.0)
+        self.assertEqual([n for n in pool.descriptorNames() if n.startswith('fs.note_')], [])
+        self.assertEqual(len(pool['sim_vector']), 100)
 
     def testCorruptFile(self):
         inputFilename = join(testdata.audio_dir, 'generated', 'unsupported.au')
