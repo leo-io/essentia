@@ -89,3 +89,6 @@ packaging/win32_3rdparty/include
 dist
 essentia.egg-info
 tmp
+
+# loop extractor audio (songs, beat maps, extracted loops)
+apps/loop-extractor/
