@@ -11,6 +11,49 @@ Essentia is an open-source C++ library for audio analysis and audio-based music 
 Documentation online: http://essentia.upf.edu
 
 
+About this fork
+---------------
+
+This fork ([leo-io/essentia](https://github.com/leo-io/essentia)) adds music-production tooling on top of the Essentia Python API. The library code is upstream [MTG/essentia](https://github.com/MTG/essentia) `master` plus a merge of MTG's WIP `timbral-models` branch, which adds the `Brightness` algorithm (`src/algorithms/timbre/`).
+
+### Seamless loop extractor (`extract_music_loops.py`)
+
+Turns full songs into a library of bar-aligned, seamlessly looping WAV samples:
+
+- **Bar grid:** downbeats from [beat_this](https://github.com/CPJKU/beat_this) (cached as `.beats` files and tracked on CPU automatically). If that fails, Essentia's `RhythmExtractor2013` is used.
+- **Structure-aware candidates:** loops of 2, 4 or 8 bars that start on a downbeat. A bar self-similarity matrix and Foote novelty curve, built from tuning-corrected HPCP and MFCC/mel features, favour loops that start on phrase boundaries and don't cross section changes.
+- **Loopability scoring:** harmony and timbre repetition, seam similarity, and a multi-band onset-envelope repetition (1.45 ms resolution) that also gives the exact loop period.
+- **Diverse selection:** maximal marginal relevance (MMR) keeps the chosen loops from repeating each other, and a quality gate drops loops that don't repeat cleanly.
+- **Per-loop key:** detected with `KeyExtractor` (profile `bgate` by default). Loops with weak tonality, such as drum breaks, are tagged `nokey`.
+- **Output:** cuts snapped to onsets and zero-crossings with a wrap-around crossfade. Files are 16/24-bit or 32-bit float WAV with `smpl` and `acid` loop chunks, so samplers and DAWs loop them directly. Loops can optionally be normalized to a peak level or LUFS target, rendered as repeated preview files, and listed in a JSON manifest.
+
+Requirements: Essentia's Python bindings built from this repo (`./waf configure --with-python [--with-tensorflow]`, then `./waf` and `./waf install`) and numpy. The loop extractor uses no TensorFlow models, so the `essentia` or `essentia-tensorflow` PyPI wheels also work, but they lack `Brightness`. Optional: a beat_this install (CLI path set with `--beat-this-cmd`), and the `ffmpeg` CLI, which converts files beat_this can't decode to WAV so it can retry them.
+
+```bash
+python extract_music_loops.py songs/ -o loops/ --top-n 6 --audition-reps 2 --workers 3
+python extract_music_loops.py --help   # all options (loop lengths, normalization, key profile, beat maps, ...)
+```
+
+Output files are named `<song>__<bpm>bpm_<key>_<beats>b_loop<N>.wav`, plus a `loops_manifest.json` with the config, beat-map stats and per-loop scores.
+
+### Pretrained models
+
+The tooling and analysis in this fork use the [Essentia pretrained models](https://essentia.upf.edu/models.html) with Essentia built from this repo with `--with-tensorflow` (TensorFlow C library 2.18). These have been tested with it:
+
+| Task | Models |
+|---|---|
+| Embeddings | `discogs-effnet-bs64-1`, `msd-musicnn-1` |
+| Genre / style | `genre_discogs400`, `discogs-maest-30s-pw-2` (needs ≥30 s audio), `mtg_jamendo_genre` |
+| Mood / tags | `mood_{aggressive,happy,party,relaxed,sad,acoustic,electronic}`, `mtg_jamendo_moodtheme`, `mtg_jamendo_top50tags`, `mtt`, `deam` (arousal/valence) |
+| Instruments / timbre | `mtg_jamendo_instrument`, `nsynth_instrument`, `nsynth_acoustic_electronic`, `timbre`, `tonal_atonal`, `voice_instrumental` |
+| Loops | `fs_loop_ds` (loop role: bass / chords / fx / melody / percussion) |
+| Track-level scores | `danceability`, `approachability`, `engagement` |
+| Tempo / pitch | TempoCNN `deeptemp-k16-3` and `deepsquare-k16-3` (need ≥12 s audio), CREPE `crepe-full-1` |
+| Sound events | `audioset-yamnet-1`, `fsd-sinet-vgg42-tlpf_aps-1` |
+
+Each model's `.json` metadata lists the sample rate and the input/output node names to pass to the matching `TensorflowPredict*` algorithm.
+
+
 Installation
 ------------
 
