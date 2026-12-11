@@ -1,4 +1,4 @@
-#!/home/leo/code/Essentia-to-Metadata/venv/bin/python
+#!/home/leo/.venvs/essentia/bin/python
 """
 Seamless music loop extractor: beat_this bar grid + Essentia analysis.
 
@@ -31,7 +31,7 @@ Steps run by main():
   4. Write loops_manifest.json (config, beat-map stats, per-loop scores).
 
 Usage (Essentia venv runs this script; beat_this runs in its own venv):
-  ~/code/Essentia-to-Metadata/venv/bin/python extract_music_loops.py \
+  ~/.venvs/essentia/bin/python extract_music_loops.py \
       apps/loop-extractor/songs -o "apps/loop-extractor/extracted loops v2" \
       --top-n 6 --audition-reps 2 --workers 3
   # beat maps default to <output>/beats; beat_this CLI defaults to
@@ -66,7 +66,7 @@ except ImportError as exc:
     sys.stderr.write(
         "ERROR: Could not import 'essentia'.\n"
         "Run this script with the Essentia virtualenv, e.g.:\n"
-        "  ~/code/Essentia-to-Metadata/venv/bin/python extract_music_loops.py ...\n"
+        "  ~/.venvs/essentia/bin/python extract_music_loops.py ...\n"
         f"Details: {exc}\n"
     )
     sys.exit(1)
