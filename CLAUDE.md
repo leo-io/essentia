@@ -62,7 +62,7 @@ Each test suite runs twice: normally and again with compute/reset/compute semant
 
 ## This fork (leo-io/essentia): loop extractor and local setup
 
-This is a personal fork of MTG/essentia. Local branches: `master`, `dev` (same commit as `master`) and `loop-extractor` (adds `extract_music_loops.py`). `master` is upstream MTG `master` plus a merge of MTG's own WIP branch `timbral-models` (by ffont), which adds the `Brightness` algorithm (`src/algorithms/timbre/`), so the library code is **not** identical to upstream.
+This is a personal fork of MTG/essentia. Branch flow: `feat/*` → `dev` → `master`. All of these are pushed to `origin` (leo-io/essentia). `master` is upstream MTG `master` plus a merge of MTG's own WIP branch `timbral-models` (by ffont), which adds the `Brightness` algorithm (`src/algorithms/timbre/`), so the library code is **not** identical to upstream. On 2026-12-11, `loop-extractor` (which adds `extract_music_loops.py`) was merged into `master`. `dev` was then reset to `master`, and `feat/loop-extractor-improvements` was branched from `dev` for further loop-extractor work.
 
 **Essentia is compiled from this repo** (2026-12-11, branch `loop-extractor`) and installed into the venv **`~/.venvs/essentia`** (system Python 3.14, uv-created; it also has numpy, pyyaml, six, setuptools and mutagen). Use `~/.venvs/essentia/bin/python` for anything that imports `essentia`. No prebuilt `essentia-tensorflow` wheel is used any more. The old `~/code/Essentia-to-Metadata` app and its venv were deleted.
 
